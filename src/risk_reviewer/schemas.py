@@ -16,6 +16,7 @@ class RiskCategory(str, Enum):
     HYGIENE = "security_hygiene"
     L2 = "layer2_change"
     BENIGN = "benign"
+    INFRA_SERVICES = "infrastructure_services_change"
 
 class Action(str, Enum):
     APPROVE = "approve"
@@ -35,3 +36,12 @@ class ReviewResult(BaseModel):
     risk: RiskLevel
     findings: list[Finding]
     action: Action
+
+class DatasetEntry(BaseModel):
+    id: str
+    device: str
+    diff: str
+    expected_risk: RiskLevel
+    expected_categories: list[RiskCategory]
+    expected_action: Action
+    notes: str
