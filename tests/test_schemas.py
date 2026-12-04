@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from risk_reviewer.schemas import ReviewResult, Finding, RiskLevel, RiskCategory, Action
+from risk_reviewer.schemas import ReviewResult, Finding, RiskLevel, RiskCategory, Action, RiskLevel
 
 
 def test_valid_result():
@@ -10,6 +10,7 @@ def test_valid_result():
             Finding(
                 category=RiskCategory.ROUTE_FILTER,
                 cited_lines=["- ip prefix-list ALLOW-CUST seq 10 permit 10.1.0.0/16"],
+                risk = RiskLevel.HIGH,
                 explanation="Prefix-list limiting BGP advertisements was removed.",
             )
         ],

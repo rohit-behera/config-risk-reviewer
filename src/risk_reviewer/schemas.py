@@ -29,6 +29,7 @@ class ConfigDiff(BaseModel):
 
 class Finding(BaseModel):
     category: RiskCategory
+    risk: RiskLevel
     cited_lines: list[str] = Field(description="Exact diff lines that support this finding")
     explanation: str
 
