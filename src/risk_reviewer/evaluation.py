@@ -126,17 +126,6 @@ def save_evaluation_report(
     with open(path, "w", encoding="utf-8") as file:
         json.dump(report, file, indent=4)
 
-    
-    category_metrics = evaluate_categories(predictions)
-
-    save_evaluation_report(
-        predictions,
-        {
-            "actions": metrics,
-            "categories": category_metrics,
-        },
-    )
-
 
 
 def evaluate_categories(predictions: list[dict]) -> dict:

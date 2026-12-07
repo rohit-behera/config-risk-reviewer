@@ -1,5 +1,5 @@
 from risk_reviewer.evaluation import load_dataset
-from risk_reviewer.evaluation import generate_predictions, evaluate_actions
+from risk_reviewer.evaluation import generate_predictions, evaluate_actions, evaluate_categories
 
 
 def test_load_dataset():
@@ -45,3 +45,14 @@ def test_evaluate_actions():
 
     assert "macro avg" in metrics["classification_report"]
     assert "block" in metrics["classification_report"]
+
+
+def test_evaluate_categories():
+    entries = load_dataset("data/diffs.jsonl")
+    predictions = generate_predictions(entries)
+
+    report = evaluate_categories(predictions)
+
+    assert "micro avg" in report
+    assert "macro avg" in report
+
