@@ -8,6 +8,8 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import MultiLabelBinarizer
 from sklearn.metrics import classification_report
+from risk_reviewer.llm_reviewer import review_with_llm
+from risk_reviewer.schemas import ConfigDiff
 
 
 def load_dataset(path: str) -> list[dict]:
@@ -129,6 +131,9 @@ def save_evaluation_report(
 
 
 def evaluate_categories(predictions: list[dict]) -> dict:
+    from sklearn.preprocessing import MultiLabelBinarizer
+    from sklearn.metrics import classification_report
+
     expected = [
         item["expected_categories"]
         for item in predictions
@@ -140,9 +145,12 @@ def evaluate_categories(predictions: list[dict]) -> dict:
     ]
 
     mlb = MultiLabelBinarizer()
-    y_true = mlb.fit_transform(expected)
-    y_pred = mlb.transform(predicted)
 
+    # Include categories from both expected and predicted labels
+    mlb.fit(expected + predicted)
+
+    y_true = mlb.transform(expected)
+    y_pred = mlb.transform(predicted)
 
     return classification_report(
         y_true,
@@ -151,4 +159,34 @@ def evaluate_categories(predictions: list[dict]) -> dict:
         output_dict=True,
         zero_division=0,
     )
+def generate_llm_predictions(entries: list[dict]) -> list[dict]:
+    predictions = []
 
+    for entry in entries:
+        config_diff = ConfigDiff(
+            device=entry['diff'],
+            diff = entry['diff']
+        )
+
+    
+        result = review_with_llm(config_diff)
+
+        predicted_categories = [
+            finding.category.value
+            for finding in result.findings
+        ]
+
+        if not predicted_categories:
+            predicted_categories = ["benign"]
+
+        predictions.append({
+            "id": entry["id"],
+            "expected_risk": entry["expected_risk"],
+            "predicted_risk": result.risk.value,
+            "expected_action": entry["expected_action"],
+            "predicted_action": result.action.value,
+            "expected_categories": entry["expected_categories"],
+            "predicted_categories": predicted_categories,
+        })
+
+    return predictions
