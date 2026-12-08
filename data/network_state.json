@@ -1,0 +1,56 @@
+
+{
+  "devices": {
+    "R1": {
+      "bgp": {
+        "local_as": 65001,
+        "neighbors": {
+          "10.0.0.2": {
+            "remote_as": 65002,
+            "description": "Existing ISP peer",
+            "prefix_list_in": null,
+            "prefix_list_out": "ALLOW-CUST"
+          }
+        }
+      },
+      "prefix_lists": {
+        "ALLOW-CUST": {
+          "entries": [
+            "permit 10.1.0.0/16"
+          ]
+        }
+      },
+      "interfaces": {},
+      "aaa": {}
+    },
+    "R2": {
+      "bgp": {
+        "local_as": 65002,
+        "neighbors": {}
+      },
+      "prefix_lists": {},
+      "interfaces": {},
+      "aaa": {
+        "default_login_method_list": [
+          "group tacacs+",
+          "local"
+        ]
+      }
+    },
+    "SW2": {
+      "bgp": {
+        "local_as": null,
+        "neighbors": {}
+      },
+      "prefix_lists": {},
+      "interfaces": {
+        "GigabitEthernet0/5": {
+          "description": "Unused guest port",
+          "shutdown": true,
+          "access_group_in": "GUEST-IN"
+        }
+      },
+      "aaa": {}
+    }
+  }
+}
