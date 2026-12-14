@@ -99,7 +99,10 @@ def get_aaa_config(device: str):
     if device_config is None:
         return {"error": f"Device {device} not found"}
     
-    aaa_config = device_config.get("aaa", {})
+    aaa_config = device_config.get("aaa")
+
+    if aaa_config is None:
+        return {"error": f"AAA configuration not found on {device}"}
 
     return aaa_config
 

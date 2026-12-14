@@ -7,7 +7,6 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 from sklearn.preprocessing import MultiLabelBinarizer
-from sklearn.metrics import classification_report
 from risk_reviewer.llm_reviewer import review_with_llm
 from risk_reviewer.schemas import ConfigDiff
 
@@ -111,6 +110,46 @@ def find_action_mismatches(predictions: list[dict]) -> list[dict]:
     return mismatches
 
 
+def evaluate_risks(predictions: list[dict]) -> dict:
+    y_true = [
+        item["expected_risk"]
+        for item in predictions
+    ]
+
+    y_pred = [
+        item["predicted_risk"]
+        for item in predictions
+    ]
+
+    labels = ["low", "medium", "high"]
+
+    accuracy = accuracy_score(y_true, y_pred)
+
+    report = classification_report(
+        y_true,
+        y_pred,
+        labels=labels,
+        output_dict=True,
+        zero_division=0,
+    )
+
+    matrix = confusion_matrix(
+        y_true,
+        y_pred,
+        labels=labels,
+    )
+
+    return {
+        "accuracy": accuracy,
+        "classification_report": report,
+        "confusion_matrix": {
+            "labels": labels,
+            "matrix": matrix.tolist(),
+        },
+    }
+
+
+
 def save_evaluation_report(
     predictions: list[dict],
     metrics: dict,
@@ -131,8 +170,6 @@ def save_evaluation_report(
 
 
 def evaluate_categories(predictions: list[dict]) -> dict:
-    from sklearn.preprocessing import MultiLabelBinarizer
-    from sklearn.metrics import classification_report
 
     expected = [
         item["expected_categories"]
@@ -164,10 +201,9 @@ def generate_llm_predictions(entries: list[dict]) -> list[dict]:
 
     for entry in entries:
         config_diff = ConfigDiff(
-            device=entry['diff'],
+            device=entry['device'],
             diff = entry['diff']
         )
-
     
         result = review_with_llm(config_diff)
 

@@ -190,7 +190,7 @@ def detect_prefix_list_removal(diff: str) -> Finding | None:
             return Finding(
                 category=RiskCategory.ROUTE_FILTER,
                 cited_lines=[line],
-                risk = RiskLevel.HIGH,
+                risk = RiskLevel.MEDIUM,
                 explanation=(
                     "A referenced prefix-list entry is removed. "
                     "Verify the resulting routing policy and filtering behaviour."
@@ -313,11 +313,7 @@ def detect_weak_enable_secret(diff: str) -> Finding | None:
     return None
 
 def detect_infrastructure_service_change(diff: str) -> Finding | None:
-    patterns = [
-        "ntp server",
-        "logging host",
-        "logging buffered",
-    ]
+    patterns = ["ntp server", "logging host", "logging buffered"]
 
     for line in diff.splitlines():
         if not line.startswith("+") or line.startswith("+++"):
@@ -326,14 +322,26 @@ def detect_infrastructure_service_change(diff: str) -> Finding | None:
         command = line[1:].strip().lower()
 
         if any(pattern in command for pattern in patterns):
+
+            # Adding a syslog destination is an additive, low-impact change.
+            if command.startswith("logging host "):
+                risk = RiskLevel.LOW
+                explanation = (
+                    "A syslog destination is being added. "
+                    "This is an additive logging configuration change."
+                )
+            else:
+                risk = RiskLevel.MEDIUM
+                explanation = (
+                    "An infrastructure service configuration changed. "
+                    "Verify the service endpoint and operational impact."
+                )
+
             return Finding(
                 category=RiskCategory.INFRA_SERVICES,
                 cited_lines=[line],
-                risk = RiskLevel.MEDIUM,
-                explanation=(
-                    "An infrastructure service configuration changed. "
-                    "Verify the service endpoint and operational impact."
-                ),
+                risk=risk,
+                explanation=explanation,
             )
 
     return None
