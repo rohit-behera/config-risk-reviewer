@@ -260,3 +260,93 @@ producing evidence-based risk assessments.
 
 Integrate the existing rule engine, LLM reviewer, and tool-using agent
 into a LangGraph workflow.
+
+## Day 7 – LangGraph Orchestration
+
+### Objective
+
+Integrate the deterministic rule engine, tool-using context agent, and structured LLM reviewer into a sequential LangGraph workflow. Aggregate their assessments into a final risk rating and recommended action.
+
+### Implementation
+
+1. Created `src/risk_reviewer/graph.py` to define the LangGraph workflow.
+2. Implemented a shared `ReviewState` using `TypedDict` to maintain the device, configuration diff, individual reviews, agent investigation results, and final review.
+3. Implemented four workflow nodes:
+   - **Rule engine node:** Executes the deterministic `review_config()` function.
+   - **Context agent node:** Uses the existing tool-using agent to investigate relevant network dependencies through read-only tools.
+   - **LLM review node:** Generates a structured `ReviewResult` using the configuration diff and context investigation evidence.
+   - **Aggregation node:** Combines rule-engine and LLM findings to produce the final assessment.
+4. Connected the nodes using LangGraph `StateGraph`, `START`, and `END`.
+5. Implemented `format_agent_context()` to preserve tool results, investigation summaries, lookup errors, and limitations before passing context to the LLM reviewer.
+6. Added explicit warnings when the context investigation is incomplete or no network tools were called.
+7. Moved the reusable `run_review()` wrapper from `scripts/run_agent.py` to `src/risk_reviewer/agent_runner.py` and updated imports.
+
+### Aggregation Policy
+
+The final risk is determined by the highest severity returned by the rule engine and LLM reviewer.
+
+| Condition | Final action |
+|---|---|
+| Rule engine identifies HIGH risk | BLOCK |
+| LLM identifies HIGH risk, but rule engine does not | REVIEW |
+| Highest identified risk is MEDIUM | REVIEW |
+| Both reviewers identify LOW risk | APPROVE |
+
+This policy gives deterministic rule-based HIGH findings blocking authority while avoiding automatic blocking based solely on a potentially variable LLM assessment.
+
+Findings from both reviewers are preserved in the final result.
+
+### End-to-End Validation
+
+Executed the complete workflow using a prefix-list removal scenario on device R1.
+
+**Context investigation:**
+- Confirmed that prefix-list `ALLOW-CUST` is referenced by BGP neighbor `10.0.0.2` in the outbound direction.
+- Identified the limitation that the lookup checks BGP references but not every possible configuration reference.
+
+**Review results:**
+
+| Component | Risk | Action |
+|---|---|---|
+| Rule engine | LOW | APPROVE |
+| Context agent | Investigation completed | — |
+| LLM reviewer | MEDIUM | REVIEW |
+| Final aggregation | MEDIUM | REVIEW |
+
+The LLM reviewer used the confirmed BGP dependency as evidence while acknowledging that the exact operational impact was not established.
+
+### Tests
+
+- Added seven tests in `tests/test_graph.py`.
+- Tested aggregation policy and finding preservation.
+- Tested context formatting, including tool evidence and agent summaries.
+- Tested handling of missing tool calls and incomplete investigations.
+- Verified tool-call exhaustion through a manual integration test.
+- Executed an end-to-end graph smoke test using Gemini and the synthetic network snapshot.
+- Full pytest suite: **58 passed**.
+- 17 non-blocking LangSmith dependency deprecation warnings.
+
+### Key Learnings
+
+- LangGraph provides a structured way to orchestrate multiple AI and deterministic components through shared state.
+- Each node has a distinct responsibility and communicates through state updates.
+- Context investigation and risk assessment should remain separate responsibilities.
+- Tool results must retain their limitations when passed to downstream LLMs.
+- Aggregation policies determine how deterministic and probabilistic assessments influence the final decision.
+- A successful unit test suite does not replace end-to-end workflow validation.
+
+### Limitations
+
+- The network context is based on a synthetic snapshot, not live network devices.
+- The context agent's investigation is limited to the available read-only tools.
+- The LLM's assessment can vary between runs.
+- The workflow is currently sequential and does not include human approval or a separate verification node.
+- The current workflow has been validated against representative synthetic scenarios, not production network changes.
+
+### Deliverable
+
+A working sequential LangGraph workflow integrating the deterministic rule engine, tool-using network context agent, and structured LLM reviewer into a unified configuration risk assessment pipeline.
+
+### Next Steps – Day 8
+
+Implement verification and safety checks, human-in-the-loop approval for high-risk changes, and LangSmith tracing and evaluation.

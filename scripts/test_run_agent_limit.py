@@ -1,4 +1,8 @@
-from run_agent import run_review
+"""Manual integration test for agent tool-call exhaustion.
+
+Requires a working Gemini API connection.
+"""
+from risk_reviewer.agent_runner import run_review
 
 result = run_review(
     device="R1",

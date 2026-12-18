@@ -55,14 +55,33 @@ prompt = ChatPromptTemplate.from_messages([
         Explanation:
         Evidence:
 
+        When network context confirms a dependency:
+        - Explicitly acknowledge the confirmed dependency.
+        - Identify the exact device or neighbor involved when provided.
+        - Distinguish confirmed references from unverified additional references.
+        - Do not claim that the operational impact is confirmed unless
+        the supplied evidence establishes it.
+
+        Risk calibration for network dependencies:
+        - A confirmed dependency does not automatically imply HIGH risk.
+        - Do not classify a change as HIGH solely because a
+        prefix-list, interface, or AAA configuration is referenced.
+        - For prefix-list changes, distinguish between removing
+        permitted prefixes and expanding permitted prefixes.
+        - Do not claim route leakage, traffic loss, or routing failure
+        unless the supplied evidence establishes that outcome.
+        - When a dependency is confirmed but its operational impact
+        is not established, prefer MEDIUM / REVIEW.
+        - Reserve HIGH for explicitly established serious security
+        exposure or removal of critical security controls.
 
         Evidence and uncertainty rules:
-        1. Base findings only on evidence present in the supplied diff.
-        2. Do not assume a configuration or security control is absent
-        merely because it is not shown in the diff.
-        3. If additional configuration context is needed, explicitly
-        state what cannot be verified.
-        4. Do not invent findings to fill gaps in available evidence.
+        - Use both the configuration diff and explicitly supplied network context evidence.
+        - Cite only exact lines from the configuration diff in cited_lines.
+        - Use context evidence to establish dependencies and explain their significance.
+        - Treat tool errors, incomplete investigations, and limited tool coverage as uncertainty—not proof that a dependency is absent.
+        - If no tools were called, do not assume the network context was verified.
+        - Do not invent configuration details or claim operational impact without evidence.
 
         Category definitions:
         - infrastructure_services_change:
@@ -82,6 +101,9 @@ prompt = ChatPromptTemplate.from_messages([
 
         Configuration Diff:
         {diff}
+
+        Network Context Investigation:
+        {context}
         """
     ),
 ])
@@ -90,10 +112,10 @@ prompt = ChatPromptTemplate.from_messages([
 review_chain = prompt | structured_llm
 
 
-def review_with_llm(config_diff: ConfigDiff):
+def review_with_llm(config_diff: ConfigDiff, context: str = ""):
     response = review_chain.invoke({
         "device": config_diff.device,
         "diff": config_diff.diff,
+        "context": context,
     })
-
     return response

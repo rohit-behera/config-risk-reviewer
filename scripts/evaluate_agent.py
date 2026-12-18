@@ -1,5 +1,5 @@
 from risk_reviewer.evaluation import load_dataset
-from run_agent import run_review
+from risk_reviewer.agent_runner import run_review
 
 entries = load_dataset("data/diffs.jsonl")
 

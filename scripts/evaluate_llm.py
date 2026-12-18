@@ -7,7 +7,7 @@ from risk_reviewer.evaluation import (
 
 entries = load_dataset("data/diffs.jsonl")
 
-# Start with three representative examples
+# Use three examples excluded from prompt development
 selected_ids = {"NET-001", "NET-009", "NET-015"}
 
 sample = [
