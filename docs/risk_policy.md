@@ -1,7 +1,7 @@
 # Network Configuration Risk Policy
 
-**Version:** 1.0  
-**Status:** Initial policy  
+**Version:** 1.1
+**Status:** Updated — verification and human-review policies implemented
 **Project:** Config Risk Reviewer
 
 ## 1. Purpose
@@ -19,11 +19,11 @@ The reviewer must never invent configuration state or assume missing context.
 
 ## 2. Risk levels and actions
 
-| Risk | Definition | Action |
+| Risk | Definition | Workflow behaviour |
 |---|---|---|
-| Low | Cosmetic, benign or semantically equivalent change with no meaningful risk identified | approve |
-| Medium | Operational or security impact is possible, or additional context is required | review |
-| High | Explicitly introduces a serious security exposure or removes a critical security or operational control | block |
+| Low | Cosmetic, benign or semantically equivalent change with no meaningful risk identified | APPROVE if verification passes and context investigation is complete |
+| Medium | Operational or security impact is possible, or additional context is required | REVIEW |
+| High | Explicitly introduces a serious security exposure or removes a critical security or operational control | Rule-engine HIGH → BLOCK; LLM-only HIGH → REVIEW |
 
 ### Risk assessment principles
 
@@ -124,7 +124,34 @@ Examples:
 6. Do not create multiple findings for the same underlying issue unless they represent distinct risks.
 7. Do not force a high-risk classification simply because a change affects a critical protocol.
 
-## 5. Important assessment examples
+## 5. Evidence verification and human review
+
+### Evidence verification
+
+1. Every cited line must exactly match a line in the original supplied diff.
+2. A finding without supporting evidence must fail verification.
+3. Invalid or missing evidence must result in REVIEW rather than automatic approval or rejection.
+4. Verification confirms that cited lines exist; it does not establish that the explanation, risk classification or claimed impact is semantically correct.
+5. Verification failures must be investigated before an operational decision is made.
+
+### Human-review policy
+
+1. LLM-only HIGH findings must be sent for human review.
+2. MEDIUM-risk findings must be sent for human review.
+3. Verification failures must be sent for human review.
+4. Incomplete context-agent investigations must be sent for human review.
+5. A human reviewer must explicitly approve or reject the proposed change.
+6. A reviewer note is mandatory when recording a decision.
+7. Human approval results in an effective action of APPROVE; rejection results in BLOCK.
+8. The original AI assessment must remain unchanged. The human decision must be recorded separately as the effective action.
+
+### Deterministic hard-block policy
+
+1. A HIGH-risk finding from the deterministic rule engine results in an unconditional BLOCK.
+2. This hard block cannot be overridden through the normal human approval flow.
+3. The system must preserve the original findings and evidence supporting the hard block.
+
+## 6. Important assessment examples
 
 | Change | Assessment principle |
 |---|---|
@@ -138,15 +165,17 @@ Examples:
 | MOTD wording modification | Treat as benign unless the change affects a meaningful security control |
 | Logging buffer size modification | Assess operational impact rather than automatically treating it as a security issue |
 
-## 6. Safety requirements
+## 7. Safety requirements
 
 - The reviewer is read-only.
 - It must never apply configuration changes.
 - It must never execute commands that modify network devices.
-- High-risk findings require human review before any operational action.
+- LLM-only HIGH findings require human review before operational approval.
+- Deterministic rule-engine HIGH findings result in an unconditional BLOCK.
+- Rule-engine HIGH findings cannot be overridden through the normal human approval flow.
 - The reviewer must communicate uncertainty instead of presenting assumptions as facts.
 
-## 7. Evaluation principles
+## 8. Evaluation principles
 
 Evaluate the reviewer on:
 - Risk classification.
@@ -159,4 +188,4 @@ A correct structured response does not automatically mean a correct risk assessm
 
 Evaluation results must distinguish between development examples and genuinely unseen test examples.
 
-**Policy status:** Initial version. Update this document when new assessment rules are agreed upon and tested.
+**Policy status:** Updated — Version 1.1. Verification and human-review policies implemented and tested.

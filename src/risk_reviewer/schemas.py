@@ -46,3 +46,8 @@ class DatasetEntry(BaseModel):
     expected_categories: list[RiskCategory]
     expected_action: Action
     notes: str
+
+class VerificationResult(BaseModel):
+    passed: bool
+    errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)

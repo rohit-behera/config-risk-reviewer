@@ -350,3 +350,124 @@ A working sequential LangGraph workflow integrating the deterministic rule engin
 ### Next Steps – Day 8
 
 Implement verification and safety checks, human-in-the-loop approval for high-risk changes, and LangSmith tracing and evaluation.
+
+## Day 8 — Verification, Human-in-the-Loop and Observability
+
+### Objective
+
+Strengthen the LangGraph workflow with evidence verification, human approval, deterministic safety enforcement, and LangSmith tracing.
+
+### 1. Evidence Verification
+
+- Created `src/risk_reviewer/verification.py`.
+- Implemented `verify_cited_lines()` to validate whether every cited line exists exactly in the original configuration diff.
+- Added `VerificationResult` schema containing verification status, errors, and warnings.
+- Integrated the verification node into the LangGraph workflow.
+- Invalid or missing evidence results in REVIEW rather than automatic approval or rejection.
+
+**Important limitation:** Verification checks exact line existence. It does not establish semantic correctness of the finding or explanation.
+
+### 2. Risk Aggregation and Safety Enforcement
+
+- Updated aggregation logic to incorporate verification results.
+- Ensured verification failures require human review.
+- Ensured incomplete context-agent investigations require human review.
+- Preserved the deterministic rule-engine HIGH hard-block policy.
+- Kept LLM-only HIGH findings subject to human review.
+- Preserved findings from both the rule engine and LLM reviewer.
+
+### 3. Human-in-the-Loop Approval
+
+- Implemented conditional routing for reviews requiring human intervention.
+- Integrated LangGraph `interrupt()` to pause execution and request a human decision.
+- Added `MemorySaver` checkpointing to preserve workflow state during interruption.
+- Implemented resume handling through human approval or rejection.
+- Added mandatory reviewer notes.
+- Added validation for invalid decisions and missing reviewer notes.
+- Separated `final_review` from `effective_action` to preserve the original AI assessment and record the human decision independently.
+- Enforced that deterministic rule-engine HIGH findings cannot be overridden through the normal approval flow.
+
+### 4. Testing and Validation
+
+Added and extended tests covering:
+
+- Verification of valid, invalid, and missing evidence.
+- Verification failures resulting in REVIEW.
+- Rule-engine HIGH resulting in BLOCK even when verification fails.
+- Missing verification results.
+- Human-review interruption and resumption.
+- Human approval and rejection.
+- Invalid human decisions and missing reviewer notes.
+- Automatic approval and blocking behaviour.
+
+**End-to-end scenarios tested:**
+
+| Scenario | Verification | Final action |
+|---|---|---|
+| Benign interface description change | Passed | APPROVE |
+| Telnet enabled on VTY lines | Passed | BLOCK |
+
+**Node-level integration test:**
+
+| Scenario | Verification | Final action |
+|---|---|---|
+| Invalid LLM-cited evidence | Failed | REVIEW |
+
+The invalid-evidence scenario tested the verification and aggregation nodes together. It was not executed through the complete compiled LangGraph workflow.
+
+### 5. LangSmith Observability
+
+- Configured LangSmith tracing through environment variables stored in `.env`.
+- Reused the existing `python-dotenv` setup.
+- Created the LangSmith project `config-risk-reviewer`.
+- Successfully captured an end-to-end LangGraph execution.
+- Inspected node-level traces for verification and aggregation.
+- Confirmed that inputs, outputs, model calls, and tool executions are visible.
+
+**Observed trace metrics:**
+- Total execution time: 4.64 seconds.
+- Total runs: 19.
+- Token usage: approximately 2.833K.
+- Estimated execution cost: $0.0014.
+
+### 6. Risk Policy Documentation
+
+- Updated `docs/risk_policy.md` to Version 1.1.
+- Documented exact evidence verification requirements.
+- Documented human-review and reviewer-note requirements.
+- Clarified the distinction between LLM-only HIGH and deterministic rule-engine HIGH.
+- Documented the unconditional hard-block policy.
+
+### Test Results
+
+- Full pytest suite: **77 passed**.
+- No test failures.
+- 17 non-blocking LangSmith dependency deprecation warnings under Python 3.14.
+
+### Key Learnings
+
+- Structured output and exact evidence validation are separate responsibilities.
+- Evidence existence does not guarantee semantic correctness.
+- LangGraph interrupts enable human decisions within an automated workflow.
+- Checkpointing is necessary to preserve state across interruption and resumption.
+- Separating AI assessment from the effective decision improves auditability.
+- Deterministic safety rules should retain authority over probabilistic LLM assessments.
+- LangSmith provides visibility into model calls, tool usage, node execution, and workflow performance.
+
+### Limitations
+
+- `MemorySaver` provides in-memory checkpointing and does not provide durable persistence across process restarts.
+- Evidence verification checks line existence, not semantic support.
+- Network context remains based on synthetic data.
+- LangSmith tracing provides observability but does not independently validate assessment correctness.
+- Duplicate findings describing the same underlying issue may still appear in the aggregated review.
+
+### Deliverable
+
+A sequential LangGraph-based Config Risk Reviewer with evidence verification, conditional human approval, deterministic hard-block enforcement, checkpointing, and LangSmith observability.
+
+### Next Steps
+
+- Review and resolve duplicate findings where appropriate.
+- Perform final documentation and Git review.
+- Validate the complete workflow and confirm the repository is ready for the next development phase.
